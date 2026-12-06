@@ -96,9 +96,21 @@ jobs:
       - run: npm i -g --force corepack && corepack enable
         env:
           COREPACK_DEFAULT_TO_LATEST: 0
+      - name: Restore pnpm store
+        id: cache-pnpm
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       # prepack runs nuxt-module-build, which needs postinstall binaries
       # (esbuild, etc.) that uppt/pack's --ignore-scripts install skips.
       - run: pnpm install --frozen-lockfile
+      - name: Save pnpm store
+        if: steps.cache-pnpm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       # generates .nuxt/tsconfig.json, which the root tsconfig.json extends
       - run: pnpm nuxt-module-build prepare
       - id: pack
